@@ -1,0 +1,1968 @@
+/*
+ * styles/main.css — complete application stylesheet
+ *
+ * Covers: layout, toolbar, spreadsheet grid, headers, selection states,
+ * in-cell editor overlay, statusbar, and menu dropdowns.
+ */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  color: #1f2937;
+  background: #f9fafb;
+}
+
+#app {
+  height: 100%;
+}
+
+/* --- App layout ----------------------------------------------------- */
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app__main {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  background: #fff;
+}
+
+.app__main > .sg-viewport {
+  flex: 1;
+  min-width: 0;
+}
+
+/* --- Toolbar -------------------------------------------------------- */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  user-select: none;
+}
+
+.toolbar__brand {
+  font-weight: 600;
+  color: #111827;
+  font-size: 14px;
+}
+
+.toolbar__menus {
+  display: flex;
+  gap: 0.25rem;
+}
+
+/* --- App menu dropdowns (AppMenu component) --------------------------- */
+
+.app-menu {
+  position: relative;
+}
+
+.app-menu__trigger {
+  padding: 0.35rem 0.75rem;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+  transition: background 0.15s;
+}
+
+.app-menu__trigger:hover,
+.app-menu.is-open .app-menu__trigger {
+  background: #f3f4f6;
+}
+
+.app-menu.is-open .app-menu__trigger {
+  background: #e5e7eb;
+}
+
+.app-menu__list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 200;
+  min-width: 230px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow:
+    0 4px 6px rgba(0, 0, 0, 0.05),
+    0 10px 24px rgba(0, 0, 0, 0.12);
+  /* Hidden until opened; animated like a real dropdown. */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: top left;
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease,
+    visibility 0.12s;
+}
+
+.app-menu.is-open .app-menu__list {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+.app-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  width: 100%;
+  padding: 0.45rem 0.85rem;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  color: #1f2937;
+  transition: background 0.1s;
+}
+
+.app-menu__item:hover:not(:disabled) {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.app-menu__item:active:not(:disabled) {
+  background: #dbeafe;
+}
+
+.app-menu__item:disabled {
+  color: #9ca3af;
+  cursor: default;
+}
+
+.app-menu__hint {
+  font-size: 11px;
+  color: #9ca3af;
+  font-family: Consolas, 'Courier New', monospace;
+  white-space: nowrap;
+}
+
+.app-menu__item:hover:not(:disabled) .app-menu__hint {
+  color: #60a5fa;
+}
+
+.app-menu__divider {
+  height: 1px;
+  margin: 4px 8px;
+  background: #e5e7eb;
+}
+
+.app-menu__group {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.app-menu__btn {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #374151;
+  transition: all 0.15s;
+}
+
+.app-menu__btn:hover:not(:disabled) {
+  background: #f9fafb;
+  border-color: #9ca3af;
+}
+
+.app-menu__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.app-menu__btn.is-active {
+  background: #dbeafe;
+  border-color: #3b82f6;
+  color: #1e40af;
+}
+
+/* --- SheetGrid ------------------------------------------------------ */
+
+.sg-viewport {
+  position: relative;
+  height: 100%;
+  overflow: auto;
+}
+
+.sg-canvas {
+  display: grid;
+  min-height: 100%;
+  background: #fff;
+}
+
+.sg-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  background: #f9fafb;
+  border-right: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.sg-colheader {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0.35rem 0.25rem 0.35rem 0.5rem;
+  background: #f9fafb;
+  border-right: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: center;
+  font-weight: 500;
+  color: #6b7280;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+
+.sg-colheader__label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sg-colheader__sort {
+  flex-shrink: 0;
+  font-size: 9px;
+  line-height: 1;
+  color: #3b82f6;
+}
+
+/* Small funnel-ish button in each column header (Excel-style). */
+.sg-filter-btn {
+  flex-shrink: 0;
+  padding: 1px 3px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  font-size: 8px;
+  line-height: 1;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s;
+}
+
+.sg-filter-btn:hover,
+.sg-filter-btn.is-active {
+  color: #2563eb;
+  background: #dbeafe;
+}
+
+/* --- Filter & sort popup menu ---------------------------------------- */
+
+.sg-filter-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 200px;
+  max-width: 280px;
+  max-height: 420px;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.sg-filter-menu__title {
+  padding: 0.3rem 0.75rem;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sg-filter-menu__item {
+  display: block;
+  width: 100%;
+  padding: 0.4rem 0.75rem;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  color: #1f2937;
+  transition: background 0.1s;
+}
+
+.sg-filter-menu__item:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.sg-filter-menu__item:disabled {
+  color: #9ca3af;
+  cursor: default;
+}
+
+.sg-filter-menu__check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 13px;
+  color: #1f2937;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.sg-filter-menu__check:hover {
+  background: #f3f4f6;
+}
+
+.sg-filter-menu__check input {
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.sg-filter-menu__check span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sg-filter-menu__all {
+  font-weight: 500;
+}
+
+.sg-filter-menu__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  max-height: 260px;
+  padding: 0.15rem 0;
+}
+
+.sg-colheader:hover {
+  background: #f3f4f6;
+}
+
+/* --- Header drag-resize handles --------------------------------------
+   A thin invisible strip straddling each header's trailing edge; the
+   headers are position: sticky, so they anchor the absolute handle. */
+.sg-resize-handle {
+  position: absolute;
+  z-index: 25;
+}
+
+.sg-colheader .sg-resize-handle {
+  top: 0;
+  right: -4px;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+.sg-rowheader .sg-resize-handle {
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 8px;
+  cursor: row-resize;
+}
+
+.sg-colheader:hover .sg-resize-handle,
+.sg-rowheader:hover .sg-resize-handle {
+  background: rgba(59, 130, 246, 0.35);
+}
+
+/* Live guide line while dragging (absolutely positioned in the canvas). */
+.sg-resize-line {
+  position: absolute;
+  z-index: 60;
+  background: #3b82f6;
+  pointer-events: none;
+}
+
+/* Global cursors + no text selection for the duration of a resize drag. */
+body.is-resizing-col,
+body.is-resizing-col * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+body.is-resizing-row,
+body.is-resizing-row * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+.sg-colheader.is-selected {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.sg-rowheader {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  padding: 0.35rem 0.5rem;
+  background: #f9fafb;
+  border-right: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: center;
+  font-weight: 500;
+  color: #6b7280;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+
+.sg-rowheader:hover {
+  background: #f3f4f6;
+}
+
+.sg-rowheader.is-selected {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.sg-cell {
+  position: relative;
+  padding: 0.35rem 0.5rem;
+  border-right: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  cursor: cell;
+  user-select: none;
+  transition: background 0.1s;
+}
+
+.sg-cell:hover {
+  background: #f9fafb;
+}
+
+/* Selection is a half-transparent overlay painted on top of the cell
+   (Excel-style), so it stays visible on cells with a custom background
+   color — inline `background` on the td beats class backgrounds. */
+.sg-cell.is-selected::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(59, 130, 246, 0.22);
+  pointer-events: none;
+}
+
+.sg-cell.is-active {
+  outline: 2px solid #3b82f6;
+  outline-offset: -2px;
+  z-index: 5;
+}
+
+/* Hyperlinked cell: clickable affordance (text colour/underline comes
+   from the inline style in textStyle()). */
+.sg-cell.is-link {
+  cursor: pointer;
+}
+
+.sg-cell__text {
+  display: block;
+  min-height: 1.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sg-editor {
+  position: absolute;
+  z-index: 30;
+  padding: 0.35rem 0.5rem;
+  border: 2px solid #3b82f6;
+  border-radius: 0;
+  background: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+/* --- Context menu --------------------------------------------------- */
+
+.sg-ctx {
+  position: fixed;
+  z-index: 1000;
+  min-width: 240px;
+  padding: 0.25rem 0;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.sg-ctx__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 0.4rem 0.75rem;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  color: #1f2937;
+  transition: background 0.1s;
+}
+
+.sg-ctx__item:hover {
+  background: #f3f4f6;
+}
+
+.sg-ctx__item kbd {
+  margin-left: auto;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.sg-ctx__divider {
+  height: 1px;
+  margin: 0.25rem 0;
+  background: #e5e7eb;
+}
+
+/* --- StatusBar ------------------------------------------------------ */
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.4rem 1rem;
+  background: #fff;
+  border-top: 1px solid #e5e7eb;
+  font-size: 12px;
+  color: #6b7280;
+  user-select: none;
+}
+
+.statusbar__range {
+  font-weight: 500;
+  color: #374151;
+}
+
+.statusbar__workbook {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11px;
+  color: #374151;
+  max-width: 30ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusbar__file {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11px;
+  color: #9ca3af;
+  max-width: 30ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusbar__save {
+  margin-left: auto;
+  color: #9ca3af;
+}
+
+/* --- Toolbar buttons ------------------------------------------------ */
+
+/* Button groups inside the toolbar. `display: flex` keeps every button on a
+   single row (flex items never wrap by default), and `flex-shrink: 0` stops
+   the group from being squeezed when the window is narrow. */
+.toolbar__group {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.toolbar__btn {
+  padding: 0.3rem 0.7rem;
+  font-size: 13px;
+  color: #1f2937;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.toolbar__btn:hover {
+  background: #f3f4f6;
+}
+
+.toolbar__btn--script.is-active {
+  color: #1d4ed8;
+  background: #e0e7ff;
+  border-color: #a5b4fc;
+}
+
+/* --- Colour picker popovers --------------------------------------- */
+
+.toolbar__color {
+  position: relative;
+}
+
+.toolbar__btn--color {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-weight: 600;
+}
+
+.toolbar__btn--color.is-open {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+}
+
+.toolbar__fill {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #9ca3af;
+  border-radius: 2px;
+  background-image: linear-gradient(45deg, #d1d5db 25%, transparent 25%, transparent 75%, #d1d5db 75%),
+    linear-gradient(45deg, #d1d5db 25%, transparent 25%, transparent 75%, #d1d5db 75%);
+  background-size: 6px 6px;
+  background-position: 0 0, 3px 3px;
+}
+
+.toolbar__fontbar {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 1px;
+}
+
+.toolbar__palette {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 60;
+  margin-top: 2px;
+  padding: 0.4rem;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.toolbar__palette-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 20px);
+  gap: 3px;
+}
+
+.toolbar__swatch {
+  width: 20px;
+  height: 20px;
+  border: 1px solid #d1d5db;
+  border-radius: 3px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.toolbar__swatch:hover {
+  outline: 2px solid #93c5fd;
+}
+
+.toolbar__swatch.is-active {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.toolbar__palette-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.toolbar__palette-custom input[type='color'] {
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.toolbar__palette-clear {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 12px;
+  color: #374151;
+  background: #f9fafb;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.toolbar__palette-clear:hover {
+  background: #f3f4f6;
+}
+
+/* --- Script panel --------------------------------------------------- */
+
+.script-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 380px; /* fallback; inline flexBasis from the store wins */
+  min-width: 0;
+  border-left: 1px solid #e5e7eb;
+  background: #fff;
+}
+
+/* Drag handle on the left edge. Sits half over the border; the wider
+ * invisible hit area is extended to the left with a transparent box.
+ * Double-click resets to the default width (handled in ScriptPanel). */
+.script-panel__resizer {
+  position: absolute;
+  left: -3px;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  z-index: 10;
+  cursor: col-resize;
+  touch-action: none; /* let pointer events drive touch drags */
+  background: transparent;
+  transition: background 0.15s;
+}
+
+.script-panel__resizer:hover,
+.script-panel__resizer:active {
+  background: #3b82f6;
+}
+
+/* While dragging: no text selection, no lazy grid highlighting,
+ * and no transitions anywhere so the panel tracks the cursor 1:1. */
+body.is-resizing {
+  user-select: none;
+  cursor: col-resize;
+}
+
+body.is-resizing * {
+  transition: none !important;
+}
+
+.script-panel__header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.script-panel__title {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.script-panel__btn {
+  padding: 0.25rem 0.6rem;
+  font-size: 12px;
+  color: #1f2937;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.script-panel__btn:hover {
+  background: #f3f4f6;
+}
+
+.script-panel__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.script-panel__btn--run {
+  color: #fff;
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.script-panel__btn--run:hover {
+  background: #1d4ed8;
+}
+
+/* --- Script tabs ----------------------------------------------------
+ * One tab per saved script; the active tab merges visually into the
+ * editor below. Double-click a tab to rename it inline. */
+.script-panel__tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 0.3rem 0.5rem 0;
+  overflow-x: auto;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f3f4f6;
+  scrollbar-width: thin;
+}
+
+.script-panel__tab {
+  display: inline-flex;
+  align-items: center;
+  max-width: 140px;
+  padding: 0.3rem 0.6rem;
+  font-size: 12px;
+  color: #4b5563;
+  background: #e5e7eb;
+  border: 1px solid #d1d5db;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.script-panel__tab:hover {
+  background: #f9fafb;
+}
+
+.script-panel__tab--active {
+  color: #111827;
+  font-weight: 600;
+  background: #f9fafb; /* matches .code-editor:focus-within / editor bg */
+  border-color: #d1d5db;
+  position: relative;
+}
+
+/* Hide the tab's bottom border so it “connects” to the editor. */
+.script-panel__tab--active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: #f9fafb;
+}
+
+.script-panel__tab--add {
+  padding: 0.3rem 0.5rem;
+  color: #6b7280;
+  background: transparent;
+  border-style: dashed;
+}
+
+.script-panel__tab--add:hover {
+  color: #2563eb;
+  background: #eff6ff;
+}
+
+/* Truncate the tab name when the row gets long. */
+.script-panel__tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Close (delete) button on script tabs: revealed on tab hover, same as
+   the sheet tabs. */
+.script-panel__tab-close {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-left: 0.35rem;
+  padding: 0;
+  color: #9ca3af;
+  font-size: 0.8rem;
+  line-height: 1;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.1s;
+}
+
+.script-panel__tab:hover .script-panel__tab-close,
+.script-panel__tab--active .script-panel__tab-close {
+  opacity: 1;
+  visibility: visible;
+}
+
+.script-panel__tab-close:hover {
+  color: #b91c1c;
+  background: #e5e7eb;
+}
+
+.script-panel__tab-input {
+  width: 90px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #93c5fd;
+  border-radius: 3px;
+  outline: none;
+}
+
+/* Script editor: a transparent textarea layered over a highlighted
+ * <pre>. Both layers MUST share identical metrics (font, padding,
+ * line-height, wrapping) or the text drifts out of alignment. */
+.code-editor {
+  position: relative;
+  flex: 0 0 auto;
+  height: 220px;
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+  /* Resize lives on the WRAPPER so both layers grow together. */
+  resize: vertical;
+  overflow: hidden;
+}
+
+.code-editor:focus-within {
+  background: #fff;
+}
+
+.code-editor__highlight,
+.code-editor__input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-ligatures: none; /* ligatures would break 1:1 alignment */
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  border: 0;
+}
+
+.code-editor__highlight {
+  overflow: hidden; /* scrolled programmatically to match the textarea */
+  color: #111827;
+  pointer-events: none;
+}
+
+.code-editor--disabled .code-editor__input {
+  cursor: not-allowed;
+}
+
+.code-editor--disabled .code-editor__highlight {
+  opacity: 0.6;
+}
+
+.code-editor__input {
+  overflow: auto;
+  color: transparent; /* glyphs come from the backdrop; caret stays visible */
+  caret-color: #111827;
+  background: transparent;
+  resize: none;
+  outline: none;
+}
+
+.code-editor__input::selection {
+  background: rgba(37, 99, 235, 0.25);
+  color: transparent;
+}
+
+/* Caret-measurement mirror: same box + metrics as the textarea, kept
+   off-screen. JS copies computed styles onto it before measuring. */
+.code-editor__mirror {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  margin: 0;
+  border: 0 solid transparent;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* Autocomplete popup */
+.code-editor__completions {
+  position: absolute;
+  z-index: 20;
+  min-width: 220px;
+  max-width: 320px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+}
+
+.code-editor__completion {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.code-editor__completion--active {
+  background: #2563eb;
+  color: #fff;
+}
+
+.code-editor__completion--active .code-editor__completion-kind {
+  color: #dbeafe;
+}
+
+.code-editor__completion-kind {
+  font-size: 10px;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.code-editor__completion-kind[data-kind='keyword'] {
+  color: #7c3aed;
+}
+
+.code-editor__completion--active .code-editor__completion-kind[data-kind='keyword'] {
+  color: #ede9fe;
+}
+
+/* Syntax token colors (light theme, matching the app palette) */
+.tok-keyword {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.tok-string {
+  color: #16a34a;
+}
+
+.tok-number {
+  color: #b45309;
+}
+
+.tok-comment {
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.tok-ident {
+  color: #111827;
+}
+
+.script-panel__mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  background: #f4f4f2;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.script-panel__mode-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.script-panel__mode-select {
+  max-width: 190px;
+  padding: 1px 2px;
+  font-size: 12px;
+}
+
+.script-panel__trigger-range {
+  width: 170px;
+  padding: 2px 4px;
+  font-size: 12px;
+  border: 1px solid #d1d5db;
+}
+
+.script-panel__mode-note {
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.script-panel__hint {
+  padding: 0.4rem 0.75rem;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #6b7280;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.script-panel__console {
+  flex: 1;
+  overflow: auto;
+  padding: 0.5rem 0.75rem;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+}
+
+.script-panel__placeholder {
+  margin: 0;
+  color: #9ca3af;
+  font-family: inherit;
+}
+
+.script-panel__line {
+  margin: 0 0 0.3rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.script-panel__line--log {
+  color: #374151;
+}
+
+.script-panel__line--result {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.script-panel__line--ok {
+  color: #16a34a;
+}
+
+.script-panel__line--error {
+  padding: 0.3rem 0.45rem;
+  color: #dc2626;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 4px;
+}
+
+/* --- sheet tabs ------------------------------------------------------ */
+
+.st-bar {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 0 0.4rem;
+  background: #f1f3f5;
+  border-top: 1px solid #d0d7de;
+  user-select: none;
+}
+
+.st-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.st-tab {
+  display: flex;
+  align-items: center;
+  max-width: 160px;
+  padding: 0.28rem 0.8rem;
+  color: #4b5563;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  background: #e5e8eb;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+}
+
+.st-tab:hover {
+  background: #eef1f3;
+}
+
+.st-tab--active {
+  color: #111827;
+  font-weight: 600;
+  background: #ffffff;
+  border-color: #d0d7de;
+  box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.st-tab__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* close (delete) button on tabs: revealed on tab hover */
+
+.st-tab__close {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-left: 0.4rem;
+  padding: 0;
+  color: #9ca3af;
+  font-size: 0.85rem;
+  line-height: 1;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.1s;
+}
+
+.st-tab:hover .st-tab__close,
+.st-tab--active .st-tab__close {
+  opacity: 1;
+  visibility: visible;
+}
+
+.st-tab__close:hover {
+  color: #b91c1c;
+  background: #e2e6ea;
+}
+
+.st-tab__input {
+  width: 9em;
+  padding: 0 0.2rem;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #94a3b8;
+  border-radius: 3px;
+  outline: none;
+}
+
+.st-add {
+  align-self: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: 4px;
+  color: #4b5563;
+  font-size: 1rem;
+  line-height: 1;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.st-add:hover {
+  color: #111827;
+  background: #e2e6ea;
+  border-color: #cbd2d9;
+}
+
+/* context menu (shares look with .sg-ctx) */
+
+.st-ctx {
+  position: fixed;
+  z-index: 60;
+  min-width: 170px;
+  padding: 0.3rem;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.st-ctx__item {
+  display: block;
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  color: #1f2937;
+  font-size: 0.82rem;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.st-ctx__item:hover:not(:disabled) {
+  background: #f1f3f5;
+}
+
+.st-ctx__item:disabled {
+  color: #9ca3af;
+  cursor: default;
+}
+
+.st-ctx__item--danger {
+  color: #dc2626;
+}
+
+.st-ctx__divider {
+  margin: 0.25rem 0.2rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* --- Dashboard surface ----------------------------------------------- */
+
+.dash {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dash__bar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+  user-select: none;
+}
+
+.dash__hint {
+  margin-right: auto;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.dash__btn {
+  padding: 0.25rem 0.6rem;
+  font-size: 12px;
+  color: #1f2937;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.dash__btn:hover {
+  background: #f3f4f6;
+}
+
+.dash__btn--primary {
+  color: #fff;
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.dash__btn--primary:hover {
+  background: #1d4ed8;
+}
+
+.dash__add {
+  position: relative;
+}
+
+.dash__add-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.dash__add-item {
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+  font-size: 12px;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.dash__add-item:hover {
+  background: #eff6ff;
+}
+
+.dash__surface {
+  position: relative;
+  flex: 1;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  overflow: auto;
+  align-content: start;
+  background:
+    linear-gradient(#f3f4f6 1px, transparent 1px) 0 0 / 100% 36px,
+    #fff;
+}
+
+.dash__widget {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+.dash__empty {
+  grid-column: 1 / -1;
+  margin: 2rem auto;
+  color: #9ca3af;
+}
+
+.dash__editor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  overflow: hidden;
+}
+
+.dash__textarea {
+  flex: 1;
+  min-height: 0;
+  padding: 0.6rem;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #1f2937;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  resize: none;
+  white-space: pre;
+  overflow: auto;
+}
+
+.dash__error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+/* --- Dashboard builder (edit mode) ------------------------------------ */
+
+.dash-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dash-body .dash__surface {
+  min-width: 0;
+}
+
+.dash-body--panel .dash__surface {
+  flex: 1;
+}
+
+.dash__surface--editing {
+  cursor: default;
+}
+
+.dash__surface--editing .dash__widget {
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+
+.dash__widget--selected {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.35);
+}
+
+.dash__widget--dragging {
+  opacity: 0.85;
+  z-index: 20;
+}
+
+.dash__preview {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0.5rem;
+  overflow: hidden;
+}
+
+.dash__preview-type {
+  padding: 0.1rem 0.4rem;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-radius: 4px;
+}
+
+.dash__preview-label {
+  font-size: 12px;
+  color: #4b5563;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.dash__tools {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 2px;
+}
+
+.dash__tool {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1;
+  color: #4b5563;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.dash__tool:hover {
+  background: #f3f4f6;
+}
+
+.dash__tool--danger:hover {
+  color: #fff;
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+.dash__handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, #9ca3af 50%, #9ca3af 60%, transparent 60%, transparent 70%, #9ca3af 70%, #9ca3af 80%, transparent 80%);
+}
+
+.dash__handle:hover {
+  background: linear-gradient(135deg, transparent 50%, #2563eb 50%, #2563eb 60%, transparent 60%, transparent 70%, #2563eb 70%, #2563eb 80%, transparent 80%);
+}
+
+/* --- Widget settings panel --------------------------------------------- */
+
+.wp {
+  flex: 0 0 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  overflow-y: auto;
+  background: #f9fafb;
+  border-left: 1px solid #e5e7eb;
+}
+
+.wp__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wp__type {
+  padding: 0.1rem 0.45rem;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-radius: 4px;
+}
+
+.wp__id {
+  flex: 1;
+  min-width: 0;
+  font-size: 10px;
+  color: #9ca3af;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp__close {
+  padding: 0;
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  color: #6b7280;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.wp__close:hover {
+  background: #e5e7eb;
+}
+
+.wp__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.wp__section h4 {
+  margin: 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+}
+
+.wp__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 12px;
+  color: #374151;
+}
+
+.wp__field input[type="text"],
+.wp__field input[type="number"],
+.wp__field select {
+  padding: 0.3rem 0.45rem;
+  font-size: 12px;
+  color: #1f2937;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+}
+
+.wp__hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+.wp__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.wp__grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.wp__grid input {
+  width: 100%;
+  padding: 0.25rem 0.4rem;
+  font-size: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+}
+
+.wp__textarea {
+  padding: 0.4rem 0.5rem;
+  font-size: 12px;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  color: #1f2937;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  resize: vertical;
+}
+
+.wp__foot {
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.wp__delete {
+  width: 100%;
+  padding: 0.35rem;
+  font-size: 12px;
+  color: #b91c1c;
+  background: #fff;
+  border: 1px solid #fca5a5;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.wp__delete:hover {
+  color: #fff;
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+/* --- Dashboard widgets ----------------------------------------------- */
+
+.wdg {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.wdg__title {
+  margin-bottom: 4px;
+  font-weight: 600;
+  font-size: 12px;
+  color: #374151;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wdg__empty {
+  margin: auto;
+  padding: 0.5rem;
+  color: #9ca3af;
+  font-size: 12px;
+  text-align: center;
+}
+
+.wdg__text {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow: auto;
+}
+
+.wdg__table-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wdg__table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* width:100% stretches columns to fill the widget (a lone narrow column
+   no longer renders tiny); the table still grows past 100% when content
+   is wider, which the scroll container then scrolls. */
+.wdg__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.wdg__table th,
+.wdg__table td {
+  padding: 3px 8px;
+  text-align: left;
+  border: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.wdg__table th {
+  position: sticky;
+  top: 0;
+  background: #f3f4f6;
+  font-weight: 600;
+}
+
+.wdg__chart-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wdg__chart {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.chart-widget__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.wdg__field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 0;
+}
+
+.wdg__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.wdg__input,
+.wdg__select {
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  font-size: 13px;
+  color: #1f2937;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+}
+
+.wdg__input:focus,
+.wdg__select:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.wdg__field--checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.wdg__checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: #2563eb;
+  cursor: pointer;
+  flex: none;
+}
+
+.wdg__button-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+  min-height: 0;
+}
+
+.wdg__button-row {
+  display: flex;
+}
+
+.wdg__button {
+  flex: 1;
+  padding: 0.45rem 0.8rem;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: #2563eb;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.wdg__button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.wdg__button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.wdg__status {
+  font-size: 11px;
+  color: #047857;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Sheet tab: dashboard marker -------------------------------------- */
+
+.st-tab__dash {
+  margin-right: 2px;
+  color: #2563eb;
+}
+
+.st-add--dash {
+  color: #2563eb;
+}
+
+/* add menu (opens above the tab bar from the "+" button) */
+
+.st-add-menu {
+  transform: translateY(-100%); /* anchor the menu's bottom edge at y */
+  min-width: 160px;
+}
+
+.st-add-menu__icon {
+  display: inline-block;
+  width: 1.1rem;
+  color: #6b7280;
+}
+
+.st-add-menu__icon--dash {
+  color: #2563eb;
+}

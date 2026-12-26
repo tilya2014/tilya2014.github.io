@@ -1,0 +1,9 @@
+# build output
+dist/
+
+# dependencies
+node_modules/
+
+# logs
+*.log
+npm-debug.log*
